@@ -1,6 +1,10 @@
 # Log-Based Intrusion Detection System (IDS)
 
+[![Tests](https://github.com/aegisecc/sentinel-ids/actions/workflows/ci.yml/badge.svg)](https://github.com/aegisecc/sentinel-ids/actions/workflows/ci.yml)
+
 A lightweight, Python 3.10+ **log-based Intrusion Detection System (IDS)** designed for small, single-server environments (<1 GB logs/day). It integrates with the Elastic Stack (Elasticsearch + Filebeat/Logstash), normalizes logs to **Elastic Common Schema (ECS)**, evaluates **Sigma** rules via `pySigma` + `pySigma-backend-elasticsearch`, enriches alerts with **MITRE ATT&CK** mappings, dispatches severity-routed alerts and opt-in automated responses, and generates **PDF, HTML, CSV, and JSON** security reports.
+
+![SentinelIDS HTML security report (sample data)](docs/screenshots/report.png)
 
 ---
 

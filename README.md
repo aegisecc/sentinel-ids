@@ -154,3 +154,7 @@ python -m ids.main -c config.yaml report --input-json sample_alerts.json --forma
 ```bash
 pytest -v
 ```
+
+---
+
+© 2026 Rafaiel Basem. All rights reserved. SentinelIDS™ is a trademark of Rafaiel Basem. This code is published for viewing only. See [LICENSE](LICENSE).

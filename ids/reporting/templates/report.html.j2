@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title }}</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --low: #22c55e;
+      --medium: #eab308;
+      --high: #f97316;
+      --critical: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 16px; }
+    .brand img { max-height: 48px; border-radius: 6px; }
+    h1 { margin: 0; font-size: 1.6rem; }
+    h2 { margin-top: 0; font-size: 1.15rem; color: #e2e8f0; }
+    .meta { color: var(--muted); font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi-value { font-size: 2rem; font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .sev-low { background: rgba(34,197,94,0.2); color: var(--low); }
+    .sev-medium { background: rgba(234,179,8,0.2); color: var(--medium); }
+    .sev-high { background: rgba(249,115,22,0.2); color: var(--high); }
+    .sev-critical { background: rgba(239,68,68,0.2); color: var(--critical); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+    .bar-label { width: 140px; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { flex: 1; background: #0f172a; border-radius: 6px; height: 18px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #38bdf8; }
+    .heatmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .heat-cell {
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .heat-cell.hot { background: rgba(239, 68, 68, 0.25); border-color: var(--critical); }
+    .heat-cell.warm { background: rgba(249, 115, 22, 0.2); border-color: var(--high); }
+    .filter-bar { margin-bottom: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+    input, select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        {% if logo_data_uri %}
+        <img src="{{ logo_data_uri }}" alt="Logo" />
+        {% endif %}
+        <div>
+          <h1>{{ title }}</h1>
+          <div class="meta">Period: {{ start_date }} to {{ end_date }} &middot; Generated: {{ generated_at }}</div>
+        </div>
+      </div>
+      <div class="meta">Total Alerts: <strong>{{ summary.total_alerts }}</strong></div>
+    </header>
+
+    {% if "summary" in included_sections %}
+    <div class="grid">
+      <div class="card">
+        <div class="meta">Total Alerts</div>
+        <div class="kpi-value">{{ summary.total_alerts }}</div>
+      </div>
+      <div class="card">
+        <div class="meta">Critical</div>
+        <div class="kpi-value" style="color: var(--critical)">{{ summary.by_severity.get("critical", 0) }}</div>
+      </div>
+      <div class="card">
+        <div class="meta">High</div>
+        <div class="kpi-value" style="color: var(--high)">{{ summary.by_severity.get("high", 0) }}</div>
+      </div>
+      <div class="card">
+        <div class="meta">Medium / Low</div>
+        <div class="kpi-value">{{ summary.by_severity.get("medium", 0) + summary.by_severity.get("low", 0) }}</div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="card">
+        <h2>Alerts by Severity</h2>
+        <div id="severity-chart"></div>
+      </div>
+      <div class="card">
+        <h2>Alerts by Rule</h2>
+        <div id="rule-chart"></div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if "timeline" in included_sections %}
+    <div class="card">
+      <h2>Timeline of Events</h2>
+      <div id="timeline-chart"></div>
+    </div>
+    {% endif %}
+
+    {% if "top_offenders" in included_sections %}
+    <div class="charts-row">
+      <div class="card">
+        <h2>Top Offending Source IPs</h2>
+        <table>
+          <thead><tr><th>Source IP</th><th>Alerts</th></tr></thead>
+          <tbody>
+            {% for ip, cnt in summary.top_source_ips %}
+            <tr><td><code>{{ ip }}</code></td><td>{{ cnt }}</td></tr>
+            {% else %}
+            <tr><td colspan="2" class="meta">No data</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Top Targeted Endpoints / Destinations</h2>
+        <table>
+          <thead><tr><th>Destination / Endpoint</th><th>Alerts</th></tr></thead>
+          <tbody>
+            {% for ep, cnt in summary.top_targets %}
+            <tr><td><code>{{ ep }}</code></td><td>{{ cnt }}</td></tr>
+            {% else %}
+            <tr><td colspan="2" class="meta">No data</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if "mitre_heatmap" in included_sections %}
+    <div class="card">
+      <h2>MITRE ATT&amp;CK Coverage Heatmap</h2>
+      <div class="heatmap">
+        {% for tech in summary.mitre_heatmap %}
+        <div class="heat-cell {% if tech.count >= 5 %}hot{% elif tech.count >= 2 %}warm{% endif %}">
+          <div><strong>{{ tech.technique_id }}</strong> ({{ tech.count }})</div>
+          <div class="meta">{{ tech.technique_name }}</div>
+          <div class="meta">Tactic: {{ tech.tactic }}</div>
+        </div>
+        {% else %}
+        <div class="meta">No MITRE ATT&amp;CK techniques recorded in this period.</div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if "alerts_table" in included_sections %}
+    <div class="card">
+      <h2>Alert Details</h2>
+      <div class="filter-bar">
+        <input id="search-input" type="text" placeholder="Filter by IP, rule, or excerpt..." />
+        <select id="severity-filter">
+          <option value="">All severities</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <table id="alerts-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Severity</th>
+            <th>Rule</th>
+            <th>Source IP</th>
+            <th>Destination</th>
+            <th>MITRE ATT&amp;CK</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in alerts %}
+          <tr data-sev="{{ a.severity }}">
+            <td>{{ a.timestamp }}</td>
+            <td><span class="badge sev-{{ a.severity }}">{{ a.severity }}</span></td>
+            <td>{{ a.rule_name }}</td>
+            <td><code>{{ a.source_ip }}</code></td>
+            <td><code>{{ a.destination }}</code></td>
+            <td>
+              {% for m in a.mitre_attack or [] %}
+              <code>{{ m.technique_id }}</code>
+              {% endfor %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="meta">No alerts found in range.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+
+  <script id="chart-data" type="application/json">{{ chart_json | safe }}</script>
+  <script>
+    (function() {
+      const dataEl = document.getElementById("chart-data");
+      const chartData = dataEl ? JSON.parse(dataEl.textContent || "{}") : {};
+
+      function renderBars(containerId, items, colorMap) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const entries = Object.entries(items || {});
+        if (!entries.length) {
+          container.innerHTML = '<div class="meta">No data</div>';
+          return;
+        }
+        const maxVal = Math.max(...entries.map(([, v]) => v), 1);
+        container.innerHTML = "";
+        for (const [label, count] of entries) {
+          const row = document.createElement("div");
+          row.className = "bar-row";
+          const lbl = document.createElement("div");
+          lbl.className = "bar-label";
+          lbl.textContent = label;
+          const track = document.createElement("div");
+          track.className = "bar-track";
+          const fill = document.createElement("div");
+          fill.className = "bar-fill";
+          fill.style.width = ((count / maxVal) * 100).toFixed(1) + "%";
+          if (colorMap && colorMap[label]) {
+            fill.style.background = colorMap[label];
+          }
+          const num = document.createElement("div");
+          num.className = "meta";
+          num.textContent = String(count);
+          track.appendChild(fill);
+          row.appendChild(lbl);
+          row.appendChild(track);
+          row.appendChild(num);
+          container.appendChild(row);
+        }
+      }
+
+      renderBars("severity-chart", chartData.by_severity, {
+        low: "#22c55e", medium: "#eab308", high: "#f97316", critical: "#ef4444"
+      });
+      renderBars("rule-chart", chartData.by_rule);
+      renderBars("timeline-chart", chartData.timeline);
+
+      const searchEl = document.getElementById("search-input");
+      const sevEl = document.getElementById("severity-filter");
+      const table = document.getElementById("alerts-table");
+      function applyFilters() {
+        if (!table) return;
+        const q = (searchEl ? searchEl.value : "").toLowerCase();
+        const sev = sevEl ? sevEl.value.toLowerCase() : "";
+        for (const row of table.querySelectorAll("tbody tr")) {
+          const rowSev = (row.getAttribute("data-sev") || "").toLowerCase();
+          const txt = row.textContent.toLowerCase();
+          const matchSev = !sev || rowSev === sev;
+          const matchTxt = !q || txt.includes(q);
+          row.style.display = matchSev && matchTxt ? "" : "none";
+        }
+      }
+      if (searchEl) searchEl.addEventListener("input", applyFilters);
+      if (sevEl) sevEl.addEventListener("change", applyFilters);
+    })();
+  </script>
+</body>
+</html>

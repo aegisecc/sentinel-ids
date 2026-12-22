@@ -1,0 +1,157 @@
+# Log-Based Intrusion Detection System Configuration
+# Secrets must be provided via environment variables (e.g., IDS_ES_PASSWORD, IDS_SLACK_WEBHOOK).
+
+elasticsearch:
+  hosts:
+    - "https://localhost:9200"
+  index_patterns:
+    - "filebeat-*"
+    - "logstash-*"
+    - "logs-*"
+  alerts_index_prefix: "ids-alerts"
+  username: "elastic"
+  password: "" # Override with IDS_ES_PASSWORD
+  api_key: ""  # Override with IDS_ES_API_KEY
+  verify_certs: true
+  ca_certs: null
+  timeout_seconds: 10
+  max_retries: 5
+  retry_base_delay: 1.0
+
+ingestion:
+  poll_interval_seconds: 30
+  batch_size: 500
+  lookback_seconds: 60
+  state_file: "./data/ids_state.json"
+  log_sources:
+    auth:
+      paths:
+        - "/var/log/auth.log"
+        - "/var/log/secure"
+      format: "syslog_auth"
+    web:
+      paths:
+        - "/var/log/nginx/access.log"
+        - "/var/log/nginx/error.log"
+        - "/var/log/apache2/access.log"
+        - "/var/log/apache2/error.log"
+      format: "web"
+
+detection:
+  sigma_rules_dir: "./sigma_rules"
+  query_format: "lucene" # Supported: lucene, dsl, esql
+  thresholds:
+    brute_force:
+      window_seconds: 60
+      failure_count: 5
+  dedup_cooldown_seconds: 60
+
+mitre:
+  mapping_file: "./mitre_mapping.yaml"
+
+alerting:
+  channels:
+    elasticsearch:
+      enabled: true
+      index_prefix: "ids-alerts"
+    syslog:
+      enabled: true
+      mode: "udp" # local, udp, or tcp
+      address: "/dev/log"
+      host: "127.0.0.1"
+      port: 514
+      facility: "local4"
+    slack:
+      enabled: false
+      webhook_url: "" # Override with IDS_SLACK_WEBHOOK
+      min_severity: "medium"
+      timeout_seconds: 10
+    email:
+      enabled: false
+      smtp_host: "localhost"
+      smtp_port: 587
+      use_tls: true
+      username: "" # Override with IDS_SMTP_USERNAME
+      password: "" # Override with IDS_SMTP_PASSWORD
+      from_addr: "ids-alerts@localhost"
+      recipients: []
+      min_severity: "medium"
+      min_interval_seconds: 0
+      timeout_seconds: 15
+    pagerduty:
+      enabled: false
+      routing_key: "" # Override with IDS_PAGERDUTY_ROUTING_KEY
+      events_url: "https://events.pagerduty.com/v2/enqueue"
+      min_severity: "critical"
+      timeout_seconds: 10
+
+  severity_policies:
+    low:
+      channels: ["elasticsearch", "syslog"]
+      trigger_response: false
+    medium:
+      channels: ["elasticsearch", "syslog", "slack", "email"]
+      trigger_response: false
+    high:
+      channels: ["elasticsearch", "syslog", "slack", "email"]
+      trigger_response: true
+    critical:
+      channels: ["elasticsearch", "syslog", "slack", "email", "pagerduty"]
+      trigger_response: true
+
+response:
+  enabled: false # Global opt-in master switch
+  dry_run: false
+  protected_ips:
+    - "127.0.0.1"
+    - "::1"
+  protected_users:
+    - "root"
+    - "nobody"
+  allowed_scripts_dir: "./scripts"
+  audit_log_path: "./data/response_audit.jsonl"
+  actions:
+    ip_block:
+      enabled: false
+      backend: "ufw" # ufw or iptables
+      ttl_seconds: 3600
+      min_severity: "high"
+    account_lockout:
+      enabled: false
+      mode: "command" # command or webhook
+      command_template: ["usermod", "-L", "{username}"]
+      api_url: "" # Override with IDS_LOCKOUT_API_URL
+      min_severity: "high"
+    webhook:
+      enabled: false
+      url: "" # Override with IDS_RESPONSE_WEBHOOK
+      allow_http: false
+      timeout_seconds: 10
+      min_severity: "high"
+    custom_script:
+      enabled: false
+      script_path: ""
+      timeout_seconds: 30
+      min_severity: "high"
+  rule_overrides: {}
+
+reporting:
+  output_dir: "./reports"
+  title: "Log-Based IDS Security Report"
+  logo_path: ""
+  default_days: 7
+  included_sections:
+    - "summary"
+    - "timeline"
+    - "top_offenders"
+    - "mitre_heatmap"
+    - "alerts_table"
+  schedule:
+    enabled: false
+    frequency: "daily" # daily, weekly, monthly
+    cron: "0 6 * * *"
+    formats: ["html", "pdf", "csv", "json"]
+
+logging:
+  level: "INFO"
+  format: "json"

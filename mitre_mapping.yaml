@@ -1,0 +1,47 @@
+# MITRE ATT&CK Mappings for IDS Sigma Rules
+# New mappings can be added by rule_id, rule_tag (e.g., attack.t1110), or category without code changes.
+
+techniques:
+  T1110:
+    technique_id: "T1110"
+    technique_name: "Brute Force"
+    tactic: "Credential Access"
+    url: "https://attack.mitre.org/techniques/T1110/"
+    subtechniques:
+      - id: "T1110.001"
+        name: "Password Guessing"
+        url: "https://attack.mitre.org/techniques/T1110/001/"
+      - id: "T1110.003"
+        name: "Password Spraying"
+        url: "https://attack.mitre.org/techniques/T1110/003/"
+  T1110.001:
+    technique_id: "T1110.001"
+    technique_name: "Password Guessing"
+    tactic: "Credential Access"
+    url: "https://attack.mitre.org/techniques/T1110/001/"
+  T1110.003:
+    technique_id: "T1110.003"
+    technique_name: "Password Spraying"
+    tactic: "Credential Access"
+    url: "https://attack.mitre.org/techniques/T1110/003/"
+  T1190:
+    technique_id: "T1190"
+    technique_name: "Exploit Public-Facing Application"
+    tactic: "Initial Access"
+    url: "https://attack.mitre.org/techniques/T1190/"
+
+rules:
+  ssh-http-brute-force:
+    - "T1110"
+    - "T1110.001"
+    - "T1110.003"
+  web-sql-injection:
+    - "T1190"
+
+categories:
+  brute_force:
+    - "T1110"
+    - "T1110.001"
+    - "T1110.003"
+  sql_injection:
+    - "T1190"

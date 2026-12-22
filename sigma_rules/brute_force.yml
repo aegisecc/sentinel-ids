@@ -1,0 +1,38 @@
+title: Authentication Brute Force Attempt
+id: f4c8b1d0-7e9a-4f3c-9b2d-1a2b3c4d5e01
+status: stable
+description: Detects repeated failed SSH, PAM, or HTTP Basic Authentication attempts from a single source IP within a configurable time window.
+author: IDS Security Team
+date: 2026-12-15
+tags:
+  - attack.credential_access
+  - attack.t1110
+  - attack.t1110.001
+  - attack.t1110.003
+logsource:
+  category: authentication
+  product: linux
+detection:
+  selection_ssh_pam:
+    event.category: authentication
+    event.outcome: failure
+  selection_http_auth:
+    event.category: web
+    http.response.status_code: 401
+  condition: selection_ssh_pam or selection_http_auth
+falsepositives:
+  - Misconfigured automated monitoring or service accounts with expired credentials
+level: high
+fields:
+  - source.ip
+  - user.name
+  - destination.ip
+  - url.path
+x_ids:
+  rule_key: ssh-http-brute-force
+  category: brute_force
+  aggregation:
+    group_by: source.ip
+    threshold_key: brute_force
+    default_count: 5
+    default_window_seconds: 60

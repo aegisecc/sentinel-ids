@@ -1,0 +1,46 @@
+title: Web SQL Injection Attempt
+id: a9d4e2f1-3c8b-4a7e-8d1c-9f0e1d2c3b02
+status: stable
+description: Detects common SQL injection patterns in web server query strings, URLs, or request bodies.
+author: IDS Security Team
+date: 2026-12-15
+tags:
+  - attack.initial_access
+  - attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection_query:
+    url.query|contains:
+      - "UNION SELECT"
+      - "UNION ALL SELECT"
+      - "OR 1=1"
+      - "OR '1'='1"
+      - "'; DROP TABLE"
+      - "WAITFOR DELAY"
+      - "BENCHMARK("
+      - "SLEEP("
+      - "INFORMATION_SCHEMA"
+      - "-- "
+  selection_body:
+    http.request.body.content|contains:
+      - "UNION SELECT"
+      - "UNION ALL SELECT"
+      - "OR 1=1"
+      - "OR '1'='1"
+      - "'; DROP TABLE"
+      - "INFORMATION_SCHEMA"
+      - "-- "
+  condition: selection_query or selection_body
+falsepositives:
+  - Security scanners or developer debugging endpoints containing SQL keywords in legitimate parameters
+level: critical
+fields:
+  - source.ip
+  - destination.ip
+  - url.original
+  - url.query
+  - http.request.method
+x_ids:
+  rule_key: web-sql-injection
+  category: sql_injection
